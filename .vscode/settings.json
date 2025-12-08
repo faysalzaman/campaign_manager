@@ -1,0 +1,8 @@
+{
+  "workbench.colorCustomizations": {
+    "activityBar.background": "#420977",
+    "titleBar.activeBackground": "#5D0CA7",
+    "titleBar.activeForeground": "#FDFBFF"
+  },
+  "dart.flutterSdkPath": ".fvm/versions/3.38.4"
+}
