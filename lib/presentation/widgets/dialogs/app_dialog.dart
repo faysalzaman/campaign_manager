@@ -17,6 +17,8 @@ class AppDialog extends StatelessWidget {
     this.onSecondaryPressed,
     this.showSecondaryButton = false,
     this.barrierDismissible = true,
+    this.primaryButtonFontSize = 12,
+    this.secondaryButtonFontSize = 12,
   });
 
   final AppDialogType type;
@@ -28,6 +30,8 @@ class AppDialog extends StatelessWidget {
   final VoidCallback? onSecondaryPressed;
   final bool showSecondaryButton;
   final bool barrierDismissible;
+  final double primaryButtonFontSize;
+  final double secondaryButtonFontSize;
 
   /// Show the dialog (platform specific)
   static Future<T?> show<T>({
@@ -188,17 +192,19 @@ class AppDialog extends StatelessWidget {
                 onPressed:
                     onSecondaryPressed ?? () => Navigator.of(context).pop(),
                 child: Text(
+                  textAlign: TextAlign.center,
                   secondaryButtonText ?? 'Cancel',
-                  style: TextStyle(fontSize: 12, color: AppColors.red),
+                  style: TextStyle(fontSize: 10, color: AppColors.red),
                 ),
               ),
             CupertinoDialogAction(
               onPressed: onPrimaryPressed ?? () => Navigator.of(context).pop(),
               isDefaultAction: true,
               child: Text(
+                textAlign: TextAlign.center,
                 primaryButtonText ??
                     (showSecondaryButton ? 'Retry' : 'Continue'),
-                style: TextStyle(fontSize: 12, color: AppColors.primary),
+                style: TextStyle(fontSize: 10, color: AppColors.primary),
               ),
             ),
           ],
@@ -429,7 +435,7 @@ class AppDialog extends StatelessWidget {
           // Secondary button (Cancel)
           Expanded(
             child: SizedBox(
-              height: 48,
+              height: 40,
               child: OutlinedButton(
                 onPressed:
                     onSecondaryPressed ?? () => Navigator.of(context).pop(),
@@ -443,7 +449,7 @@ class AppDialog extends StatelessWidget {
                 child: Text(
                   secondaryButtonText ?? 'Cancel',
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textDark,
                   ),
@@ -455,7 +461,7 @@ class AppDialog extends StatelessWidget {
           // Primary button (Retry/Confirm)
           Expanded(
             child: SizedBox(
-              height: 48,
+              height: 40,
               child: OutlinedButton(
                 onPressed:
                     onPrimaryPressed ?? () => Navigator.of(context).pop(),
@@ -468,8 +474,9 @@ class AppDialog extends StatelessWidget {
                 ),
                 child: Text(
                   primaryButtonText ?? 'Retry',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: _getPrimaryButtonColor(),
                   ),

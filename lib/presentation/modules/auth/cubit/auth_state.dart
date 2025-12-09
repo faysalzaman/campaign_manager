@@ -1,100 +1,147 @@
-class AuthState {}
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class AuthInitialState extends AuthState {}
+/// Base class for all authentication states.
+abstract class AuthState {
+  const AuthState();
+}
 
-class AuthLoading extends AuthState {}
+/// Initial state before any authentication action.
+class AuthInitial extends AuthState {
+  const AuthInitial();
+}
 
-class AuthLoginSuccessState extends AuthState {}
+/// Loading state during authentication operations.
+class AuthLoading extends AuthState {
+  const AuthLoading();
+}
 
-class AuthLoginErrorState extends AuthState {
+// ─────────────────────────────────────────────────────────────────────────────
+// Signup States
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Signup was successful.
+class AuthSignupSuccess extends AuthState {
+  final User? user;
+  final String? message;
+
+  const AuthSignupSuccess({this.user, this.message});
+}
+
+/// Signup failed with an error.
+class AuthSignupError extends AuthState {
   final String error;
 
-  AuthLoginErrorState(this.error);
+  const AuthSignupError(this.error);
 }
 
-class AuthSignupSuccessState extends AuthState {}
+// ─────────────────────────────────────────────────────────────────────────────
+// Login States
+// ─────────────────────────────────────────────────────────────────────────────
 
-class AuthSignupErrorState extends AuthState {
+/// Login was successful.
+class AuthLoginSuccess extends AuthState {
+  final User user;
+
+  const AuthLoginSuccess(this.user);
+}
+
+/// Login failed with an error.
+class AuthLoginError extends AuthState {
   final String error;
 
-  AuthSignupErrorState(this.error);
+  const AuthLoginError(this.error);
 }
 
-class AuthProfileUpdateSuccessState extends AuthState {}
+// ─────────────────────────────────────────────────────────────────────────────
+// Logout States
+// ─────────────────────────────────────────────────────────────────────────────
 
-class AuthProfileUpdateErrorState extends AuthState {
+/// Logout was successful.
+class AuthLogoutSuccess extends AuthState {
+  const AuthLogoutSuccess();
+}
+
+/// Logout failed with an error.
+class AuthLogoutError extends AuthState {
   final String error;
 
-  AuthProfileUpdateErrorState(this.error);
+  const AuthLogoutError(this.error);
 }
 
-class AuthLogoutLoadingState extends AuthState {}
+// ─────────────────────────────────────────────────────────────────────────────
+// Email OTP States
+// ─────────────────────────────────────────────────────────────────────────────
 
-class AuthLogoutLoadedState extends AuthState {}
+/// OTP was sent to email successfully.
+class AuthOtpSent extends AuthState {
+  final String email;
 
-class AuthLogoutErrorState extends AuthState {
+  const AuthOtpSent(this.email);
+}
+
+/// Failed to send OTP.
+class AuthOtpSendError extends AuthState {
   final String error;
 
-  AuthLogoutErrorState(this.error);
+  const AuthOtpSendError(this.error);
 }
 
-// NFC Login States
-class AuthNfcLoginSuccessState extends AuthState {}
+/// OTP verification was successful.
+class AuthOtpVerified extends AuthState {
+  final User? user;
 
-class AuthNfcLoginErrorState extends AuthState {
+  const AuthOtpVerified(this.user);
+}
+
+/// OTP verification failed.
+class AuthOtpVerifyError extends AuthState {
   final String error;
 
-  AuthNfcLoginErrorState(this.error);
+  const AuthOtpVerifyError(this.error);
 }
 
-// NFC Enable States
-class AuthNfcEnableLoadingState extends AuthState {}
+// ─────────────────────────────────────────────────────────────────────────────
+// Password Reset States
+// ─────────────────────────────────────────────────────────────────────────────
 
-class AuthNfcEnableSuccessState extends AuthState {}
+/// Password reset email was sent.
+class AuthPasswordResetSent extends AuthState {
+  final String email;
 
-class AuthNfcEnableErrorState extends AuthState {
+  const AuthPasswordResetSent(this.email);
+}
+
+/// Failed to send password reset email.
+class AuthPasswordResetError extends AuthState {
   final String error;
 
-  AuthNfcEnableErrorState(this.error);
+  const AuthPasswordResetError(this.error);
 }
 
-// NFC Disable States
-class AuthNfcDisableLoadingState extends AuthState {}
+/// Password was updated successfully.
+class AuthPasswordUpdateSuccess extends AuthState {
+  const AuthPasswordUpdateSuccess();
+}
 
-class AuthNfcDisableSuccessState extends AuthState {}
-
-class AuthNfcDisableErrorState extends AuthState {
+/// Failed to update password.
+class AuthPasswordUpdateError extends AuthState {
   final String error;
 
-  AuthNfcDisableErrorState(this.error);
+  const AuthPasswordUpdateError(this.error);
 }
 
-// Forgot Password States
-class AuthForgotPasswordLoadingState extends AuthState {}
+// ─────────────────────────────────────────────────────────────────────────────
+// Authenticated State
+// ─────────────────────────────────────────────────────────────────────────────
 
-class AuthForgotPasswordSuccessState extends AuthState {
-  final String message;
+/// User is authenticated.
+class AuthAuthenticated extends AuthState {
+  final User user;
 
-  AuthForgotPasswordSuccessState(this.message);
+  const AuthAuthenticated(this.user);
 }
 
-class AuthForgotPasswordErrorState extends AuthState {
-  final String error;
-
-  AuthForgotPasswordErrorState(this.error);
-}
-
-// Reset Password States
-class AuthResetPasswordLoadingState extends AuthState {}
-
-class AuthResetPasswordSuccessState extends AuthState {
-  final String message;
-
-  AuthResetPasswordSuccessState(this.message);
-}
-
-class AuthResetPasswordErrorState extends AuthState {
-  final String error;
-
-  AuthResetPasswordErrorState(this.error);
+/// User is not authenticated.
+class AuthUnauthenticated extends AuthState {
+  const AuthUnauthenticated();
 }

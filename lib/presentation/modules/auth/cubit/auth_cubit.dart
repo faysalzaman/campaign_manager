@@ -1,220 +1,224 @@
-import 'dart:io';
-import 'package:campaign_manager/core/constants/app_preferences.dart';
-import 'package:campaign_manager/core/utils/error_handler.dart';
-import 'package:campaign_manager/model/login_model.dart';
 import 'package:campaign_manager/presentation/modules/auth/cubit/auth_state.dart';
-import 'package:campaign_manager/repositories/auth_repository.dart';
+import 'package:campaign_manager/repositories/supabase_auth_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
+/// Cubit for managing Supabase authentication state.
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit() : super(AuthInitialState());
+  AuthCubit() : super(const AuthInitial());
 
-  final AuthRepository _authRepository = AuthRepository();
-  Employee? user;
+  final SupabaseAuthRepository _authRepository = SupabaseAuthRepository();
 
+  /// Get AuthCubit from context.
   static AuthCubit get(context) => BlocProvider.of(context);
 
-  // login method
-  void login(String email, String password) async {
-    emit(AuthLoading());
+  /// Current authenticated user.
+  User? get currentUser => _authRepository.currentUser;
 
-    try {
-      LoginResponse loginResponse = await _authRepository.login(
-        email,
-        password,
-      );
+  /// Check if user is authenticated.
+  bool get isAuthenticated => _authRepository.isAuthenticated;
 
-      user = loginResponse.data?.employee;
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Signup
+  // ─────────────────────────────────────────────────────────────────────────────
 
-      await AppPreferences.saveLoginResponse(loginResponse);
-      emit(AuthLoginSuccessState());
-    } catch (e) {
-      emit(AuthLoginErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // signup method
-  void signup({
-    required String firstName,
-    required String lastName,
+  /// Sign up with email and password.
+  ///
+  /// [email] - User's email address.
+  /// [password] - User's password.
+  /// [phone] - Optional phone number.
+  /// [metadata] - Optional user metadata (e.g., name, etc.).
+  Future<void> signUp({
     required String email,
     required String password,
-    required String phone,
-    required String employeeId,
-    required String iqamaNumber,
-    File? imageFile,
+    String? phone,
+    Map<String, dynamic>? metadata,
   }) async {
-    emit(AuthLoading());
+    emit(const AuthLoading());
 
     try {
-      await _authRepository.signup(
-        firstName: firstName,
-        lastName: lastName,
+      final response = await _authRepository.signUp(
         email: email,
         password: password,
         phone: phone,
-        employeeId: employeeId,
-        iqamaNumber: iqamaNumber,
-        imageFile: imageFile,
+        metadata: metadata,
       );
 
-      emit(AuthSignupSuccessState());
-    } catch (e) {
-      emit(AuthSignupErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // update profile method
-  void updateProfile({
-    required String employeeId,
-    String? firstName,
-    String? lastName,
-    String? phone,
-    File? imageFile,
-  }) async {
-    emit(AuthLoading());
-
-    try {
-      LoginResponse loginResponse = await _authRepository.updateProfile(
-        employeeId: employeeId,
-        firstName: firstName,
-        lastName: lastName,
-        phone: phone,
-        imageFile: imageFile,
-      );
-
-      user = loginResponse.data?.employee;
-
-      await AppPreferences.saveLoginResponse(loginResponse);
-
-      emit(AuthProfileUpdateSuccessState());
-    } catch (e) {
-      emit(AuthProfileUpdateErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // logout
-  void logout() async {
-    emit(AuthLogoutLoadingState());
-
-    try {
-      // Clear all stored data
-      await AppPreferences.clearAllData();
-
-      // Reset cubit state
-      user = null;
-
-      emit(AuthLogoutLoadedState());
-    } catch (e) {
-      emit(AuthLogoutErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  Future<void> restoreAuthState() async {
-    try {
-      final accessToken = await AppPreferences.getAccessToken();
-      final savedEmployee = await AppPreferences.getEmployee();
-
-      if (accessToken != null && savedEmployee != null) {
-        user = savedEmployee;
-        print('✅ Auth state restored for user: ${savedEmployee.firstName}');
-        emit(AuthLoginSuccessState());
+      // Check if email confirmation is required
+      if (response.user?.emailConfirmedAt == null) {
+        emit(
+          AuthSignupSuccess(
+            user: response.user,
+            message: 'Please check your email to verify your account.',
+          ),
+        );
       } else {
-        print('❌ No valid auth state to restore');
-        emit(AuthInitialState());
+        emit(AuthSignupSuccess(user: response.user));
       }
     } catch (e) {
-      print('❌ Error restoring auth state: $e');
-      emit(AuthInitialState());
+      print('Signup Error: $e');
+      emit(AuthSignupError(e.toString()));
     }
   }
 
-  // NFC Login method
-  void nfcLogin(String nfcTagId) async {
-    emit(AuthLoading());
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Login
+  // ─────────────────────────────────────────────────────────────────────────────
 
-    try {
-      LoginResponse loginResponse = await _authRepository.nfcLogin(nfcTagId);
-
-      user = loginResponse.data?.employee;
-
-      await AppPreferences.saveLoginResponse(loginResponse);
-      emit(AuthNfcLoginSuccessState());
-    } catch (e) {
-      emit(AuthNfcLoginErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // Enable NFC method
-  void enableNfc({required String employeeId, required String nfcTagId}) async {
-    emit(AuthNfcEnableLoadingState());
-
-    try {
-      LoginResponse loginResponse = await _authRepository.enableNfc(
-        employeeId: employeeId,
-        nfcTagId: nfcTagId,
-      );
-
-      user = loginResponse.data?.employee;
-
-      await AppPreferences.saveLoginResponse(loginResponse);
-      emit(AuthNfcEnableSuccessState());
-    } catch (e) {
-      emit(AuthNfcEnableErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // Disable NFC method
-  void disableNfc({required String employeeId}) async {
-    emit(AuthNfcDisableLoadingState());
-
-    try {
-      LoginResponse loginResponse = await _authRepository.disableNfc(
-        employeeId: employeeId,
-      );
-
-      user = loginResponse.data?.employee;
-
-      await AppPreferences.saveLoginResponse(loginResponse);
-      emit(AuthNfcDisableSuccessState());
-    } catch (e) {
-      emit(AuthNfcDisableErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // Forgot Password method
-  void forgotPassword(String email) async {
-    emit(AuthForgotPasswordLoadingState());
-
-    try {
-      final response = await _authRepository.forgotPassword(email);
-      final message = response['message'] ?? 'OTP sent to your email';
-      emit(AuthForgotPasswordSuccessState(message));
-    } catch (e) {
-      emit(AuthForgotPasswordErrorState(ErrorHandler.getErrorMessage(e)));
-    }
-  }
-
-  // Reset Password method
-  void resetPassword({
+  /// Sign in with email and password.
+  Future<void> signInWithEmail({
     required String email,
-    required String otp,
-    required String newPassword,
-    required String confirmPassword,
+    required String password,
   }) async {
-    emit(AuthResetPasswordLoadingState());
+    emit(const AuthLoading());
 
     try {
-      final response = await _authRepository.resetPassword(
+      final response = await _authRepository.signInWithEmail(
         email: email,
-        otp: otp,
-        newPassword: newPassword,
-        confirmPassword: confirmPassword,
+        password: password,
       );
-      final message = response['message'] ?? 'Password reset successful';
-      emit(AuthResetPasswordSuccessState(message));
+
+      if (response.user != null) {
+        emit(AuthLoginSuccess(response.user!));
+      } else {
+        emit(const AuthLoginError('Login failed. Please try again.'));
+      }
     } catch (e) {
-      emit(AuthResetPasswordErrorState(ErrorHandler.getErrorMessage(e)));
+      print('Login Error: $e');
+      emit(AuthLoginError(e.toString()));
     }
+  }
+
+  /// Sign in with phone and password.
+  Future<void> signInWithPhone({
+    required String phone,
+    required String password,
+  }) async {
+    emit(const AuthLoading());
+
+    try {
+      final response = await _authRepository.signInWithPhone(
+        phone: phone,
+        password: password,
+      );
+
+      if (response.user != null) {
+        emit(AuthLoginSuccess(response.user!));
+      } else {
+        emit(const AuthLoginError('Login failed. Please try again.'));
+      }
+    } on AuthException catch (e) {
+      emit(AuthLoginError(e.message));
+    } catch (e) {
+      emit(AuthLoginError(e.toString()));
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Logout
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /// Sign out the current user.
+  Future<void> signOut() async {
+    emit(const AuthLoading());
+
+    try {
+      await _authRepository.signOut();
+      emit(const AuthLogoutSuccess());
+    } on AuthException catch (e) {
+      emit(AuthLogoutError(e.message));
+    } catch (e) {
+      emit(AuthLogoutError(e.toString()));
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Email OTP
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /// Send OTP to email for verification.
+  Future<void> sendEmailOtp(String email) async {
+    emit(const AuthLoading());
+
+    try {
+      await _authRepository.sendEmailOtp(email);
+      emit(AuthOtpSent(email));
+    } on AuthException catch (e) {
+      emit(AuthOtpSendError(e.message));
+    } catch (e) {
+      emit(AuthOtpSendError(e.toString()));
+    }
+  }
+
+  /// Verify OTP sent to email.
+  Future<void> verifyEmailOtp({
+    required String email,
+    required String token,
+  }) async {
+    emit(const AuthLoading());
+
+    try {
+      final response = await _authRepository.verifyEmailOtp(
+        email: email,
+        token: token,
+      );
+
+      emit(AuthOtpVerified(response.user));
+    } on AuthException catch (e) {
+      emit(AuthOtpVerifyError(e.message));
+    } catch (e) {
+      emit(AuthOtpVerifyError(e.toString()));
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Password Reset
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /// Send password reset email.
+  Future<void> resetPasswordForEmail(String email) async {
+    emit(const AuthLoading());
+
+    try {
+      await _authRepository.resetPasswordForEmail(email);
+      emit(AuthPasswordResetSent(email));
+    } on AuthException catch (e) {
+      emit(AuthPasswordResetError(e.message));
+    } catch (e) {
+      emit(AuthPasswordResetError(e.toString()));
+    }
+  }
+
+  /// Update user password.
+  Future<void> updatePassword(String newPassword) async {
+    emit(const AuthLoading());
+
+    try {
+      await _authRepository.updatePassword(newPassword);
+      emit(const AuthPasswordUpdateSuccess());
+    } on AuthException catch (e) {
+      emit(AuthPasswordUpdateError(e.message));
+    } catch (e) {
+      emit(AuthPasswordUpdateError(e.toString()));
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Auth State Management
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  /// Check and restore authentication state.
+  void checkAuthStatus() {
+    final user = _authRepository.currentUser;
+    if (user != null) {
+      emit(AuthAuthenticated(user));
+    } else {
+      emit(const AuthUnauthenticated());
+    }
+  }
+
+  /// Reset to initial state.
+  void reset() {
+    emit(const AuthInitial());
   }
 }

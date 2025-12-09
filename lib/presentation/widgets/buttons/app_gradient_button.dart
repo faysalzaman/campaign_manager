@@ -71,7 +71,7 @@ class AppGradientButton extends StatelessWidget {
       return SizedBox(
         height: 24,
         width: 24,
-        child: AppLoading(color: textColor ?? AppColors.textDark),
+        child: AppLoading(color: textColor ?? AppColors.white),
       );
     }
 
@@ -86,7 +86,7 @@ class AppGradientButton extends StatelessWidget {
         Text(
           title,
           style: GoogleFonts.inter(
-            fontSize: fontSize ?? 16,
+            fontSize: fontSize ?? 14,
             fontWeight: FontWeight.w600,
             color: textColor ?? AppColors.textDark,
           ),
